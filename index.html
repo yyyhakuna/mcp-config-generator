@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Config Generator - claude_desktop_config.json</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: #8892b0;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        
+        .card {
+            background: #1e2330;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        label {
+            display: block;
+            color: #ccd6f6;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #2d3748;
+            border-radius: 8px;
+            background: #0d1117;
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 20px;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: #64ffda;
+        }
+        
+        .server-info {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .server-info h3 {
+            color: #64ffda;
+            margin-bottom: 10px;
+        }
+        
+        .server-info p {
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+        
+        .server-info a {
+            color: #64ffda;
+            text-decoration: none;
+        }
+        
+        .config-output {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+        
+        pre {
+            color: #a8b2d1;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 16px;
+            background: #64ffda;
+            color: #0d1117;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover {
+            background: #4cd6b3;
+            transform: translateY(-2px);
+        }
+        
+        .copy-btn.copied {
+            background: #10b981;
+        }
+        
+        .params-section {
+            display: none;
+        }
+        
+        .params-section.active {
+            display: block;
+        }
+        
+        .param-group {
+            margin-bottom: 15px;
+        }
+        
+        .param-group label {
+            font-size: 0.9rem;
+            color: #8892b0;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #5a6785;
+            font-size: 0.9rem;
+        }
+        
+        .footer a {
+            color: #64ffda;
+            text-decoration: none;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #64ffda;
+            color: #0d1117;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 MCP Config Generator</h1>
+        <p class="subtitle">Generate claude_desktop_config.json in seconds</p>
+        
+        <div class="card">
+            <label for="serverSelect">Select MCP Server</label>
+            <select id="serverSelect">
+                <option value="">-- Choose a server --</option>
+            </select>
+            
+            <div id="serverInfo" class="server-info" style="display: none;">
+                <h3 id="serverName"></h3>
+                <p id="serverDesc"></p>
+                <p style="margin-top: 10px;"><a id="serverUrl" href="#" target="_blank">View on GitHub →</a></p>
+            </div>
+            
+            <div id="paramsSection" class="params-section">
+                <h3 style="color: #ccd6f6; margin-bottom: 15px;">Configuration</h3>
+                <div id="dynamicParams"></div>
+            </div>
+            
+            <div class="config-output">
+                <button class="copy-btn" id="copyBtn">Copy Config</button>
+                <pre id="configOutput">// Select a server to generate config</pre>
+            </div>
+        </div>
+        
+        <p class="footer">
+            Built for the AI community • <a href="https://github.com/wong2/awesome-mcp-servers" target="_blank">Data from awesome-mcp-servers</a>
+        </p>
+    </div>
+
+    <script>
+        // MCP Servers configuration templates
+        const mcpServers = {
+            "filesystem": {
+                name: "Filesystem",
+                description: "Secure file operations with configurable access controls",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/directory"],
+                env: {}
+            },
+            "git": {
+                name: "Git",
+                description: "Tools to read, search, and manipulate Git repositories",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-git", "/path/to/repo"],
+                env: {}
+            },
+            "fetch": {
+                name: "Fetch",
+                description: "Web content fetching and conversion for efficient LLM usage",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+                type: "http",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-fetch"],
+                env: {}
+            },
+            "memory": {
+                name: "Memory",
+                description: "Knowledge graph-based persistent memory system",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-memory"],
+                env: {}
+            },
+            "brave-search": {
+                name: "Brave Search",
+                description: "Web search using Brave's Search API",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/brave-search",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-brave-search"],
+                env: {
+                    BRAVE_API_KEY: "your-api-key-here"
+                },
+                params: [
+                    { key: "BRAVE_API_KEY", label: "Brave API Key", type: "password", required: true }
+                ]
+            },
+            "google-maps": {
+                name: "Google Maps",
+                description: "Location services, directions, and geocoding",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/google-maps",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-google-maps"],
+                env: {
+                    GOOGLE_MAPS_API_KEY: "your-api-key-here"
+                },
+                params: [
+                    { key: "GOOGLE_MAPS_API_KEY", label: "Google Maps API Key", type: "password", required: true }
+                ]
+            },
+            "slack": {
+                name: "Slack",
+                description: "Send messages and manage Slack channels",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/slack",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-slack"],
+                env: {
+                    SLACK_BOT_TOKEN: "xoxb-your-token-here",
+                    SLACK_TEAM_ID: "your-team-id"
+                },
+                params: [
+                    { key: "SLACK_BOT_TOKEN", label: "Slack Bot Token", type: "password", required: true },
+                    { key: "SLACK_TEAM_ID", label: "Slack Team ID", type: "text", required: true }
+                ]
+            },
+            "github": {
+                name: "GitHub",
+                description: "Manage GitHub repositories, issues, and pull requests",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/github",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-github"],
+                env: {
+                    GITHUB_PERSONAL_ACCESS_TOKEN: "your-github-pat-here"
+                },
+                params: [
+                    { key: "GITHUB_PERSONAL_ACCESS_TOKEN", label: "GitHub Personal Access Token", type: "password", required: true }
+                ]
+            },
+            "postgres": {
+                name: "PostgreSQL",
+                description: "Database queries and operations",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/postgres",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-postgres"],
+                env: {
+                    DATABASE_URL: "postgresql://user:password@localhost:5432/dbname"
+                },
+                params: [
+                    { key: "DATABASE_URL", label: "PostgreSQL Connection String", type: "text", required: true, placeholder: "postgresql://user:password@localhost:5432/dbname" }
+                ]
+            },
+            "sqlite": {
+                name: "SQLite",
+                description: "Lightweight database operations",
+                url: "https://github.com/modelcontextprotocol/servers/tree/main/src/sqlite",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@modelcontextprotocol/server-sqlite"],
+                env: {
+                    DATABASE_PATH: "./data.db"
+                },
+                params: [
+                    { key: "DATABASE_PATH", label: "Database File Path", type: "text", required: true, placeholder: "./data.db" }
+                ]
+            },
+            "e2b": {
+                name: "E2B",
+                description: "Run code in secure sandboxes",
+                url: "https://github.com/e2b-dev/mcp-server",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@e2b-dev/mcp-server"],
+                env: {
+                    E2B_API_KEY: "your-e2b-api-key"
+                },
+                params: [
+                    { key: "E2B_API_KEY", label: "E2B API Key", type: "password", required: true }
+                ]
+            },
+            "context7": {
+                name: "Context7",
+                description: "Up-to-date code documentation for LLMs",
+                url: "https://github.com/upstash/context7-mcp",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@upstash/context7-mcp"],
+                env: {}
+            },
+            "browserbase": {
+                name: "Browserbase",
+                description: "Automate browser interactions in the cloud",
+                url: "https://github.com/browserbase/mcp-server-browserbase",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@browserbase/mcp-server"],
+                env: {
+                    BROWSERBASE_API_KEY: "your-browserbase-key",
+                    BROWSERBASE_PROJECT_ID: "your-project-id"
+                },
+                params: [
+                    { key: "BROWSERBASE_API_KEY", label: "Browserbase API Key", type: "password", required: true },
+                    { key: "BROWSERBASE_PROJECT_ID", label: "Project ID", type: "text", required: false }
+                ]
+            },
+            "puppeteer": {
+                name: "Puppeteer",
+                description: "Browser automation and web scraping",
+                url: "https://github.com/anthropics/puppeteer-mcp-server",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@anthropic-ai/puppeteer-mcp-server"],
+                env: {}
+            },
+            "notion": {
+                name: "Notion",
+                description: "Access and manage Notion pages and databases",
+                url: "https://github.com/makenotion/notion-mcp-server",
+                type: "stdio",
+                command: "npx",
+                args: ["-y", "@notionhq/notion-mcp-server"],
+                env: {
+                    NOTION_API_KEY: "secret-your-notion-key",
+                    NOTION_DATABASE_ID: "your-database-id"
+                },
+                params: [
+                    { key: "NOTION_API_KEY", label: "Notion API Key", type: "password", required: true },
+                    { key: "NOTION_DATABASE_ID", label: "Database ID (optional)", type: "text", required: false }
+                ]
+            }
+        };
+
+        // Populate select dropdown
+        const serverSelect = document.getElementById('serverSelect');
+        const sortedServers = Object.keys(mcpServers).sort((a, b) => 
+            mcpServers[a].name.localeCompare(mcpServers[b].name)
+        );
+        
+        sortedServers.forEach(key => {
+            const server = mcpServers[key];
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = server.name;
+            serverSelect.appendChild(option);
+        });
+
+        // Handle server selection
+        serverSelect.addEventListener('change', function() {
+            const serverKey = this.value;
+            const serverInfo = document.getElementById('serverInfo');
+            const paramsSection = document.getElementById('paramsSection');
+            const dynamicParams = document.getElementById('dynamicParams');
+            const configOutput = document.getElementById('configOutput');
+            
+            if (!serverKey) {
+                serverInfo.style.display = 'none';
+                paramsSection.classList.remove('active');
+                configOutput.textContent = '// Select a server to generate config';
+                return;
+            }
+            
+            const server = mcpServers[serverKey];
+            
+            // Show server info
+            document.getElementById('serverName').textContent = server.name;
+            document.getElementById('serverDesc').textContent = server.description;
+            document.getElementById('serverUrl').href = server.url;
+            serverInfo.style.display = 'block';
+            
+            // Show params if needed
+            if (server.params && server.params.length > 0) {
+                paramsSection.classList.add('active');
+                dynamicParams.innerHTML = '';
+                
+                server.params.forEach(param => {
+                    const div = document.createElement('div');
+                    div.className = 'param-group';
+                    div.innerHTML = `
+                        <label>${param.label}${param.required ? ' *' : ''}</label>
+                        <input type="${param.type}" 
+                               id="param_${param.key}" 
+                               data-key="${param.key}"
+                               placeholder="${param.placeholder || ''}"
+                               ${param.required ? 'required' : ''}>
+                    `;
+                    dynamicParams.appendChild(div);
+                });
+                
+                // Add event listeners to param inputs
+                dynamicParams.querySelectorAll('input').forEach(input => {
+                    input.addEventListener('input', generateConfig);
+                });
+            } else {
+                paramsSection.classList.remove('active');
+            }
+            
+            generateConfig();
+        });
+
+        function generateConfig() {
+            const serverKey = serverSelect.value;
+            if (!serverKey) return;
+            
+            const server = mcpServers[serverKey];
+            
+            // Start with base env
+            const env = { ...server.env };
+            
+            // Override with user input
+            if (server.params) {
+                server.params.forEach(param => {
+                    const input = document.getElementById(`param_${param.key}`);
+                    if (input && input.value) {
+                        env[param.key] = input.value;
+                    }
+                });
+            }
+            
+            // Build config
+            let config;
+            
+            if (server.type === 'http') {
+                config = {
+                    [server.name.toLowerCase().replace(/\s+/g, '-')]: {
+                        url: "http://localhost:3000/mcp"
+                    }
+                };
+            } else {
+                config = {
+                    [server.name.toLowerCase().replace(/\s+/g, '-')]: {
+                        command: server.command,
+                        args: server.args,
+                        env: Object.keys(env).length > 0 ? env : undefined
+                    }
+                };
+            }
+            
+            const configJson = JSON.stringify({
+                mcpServers: config
+            }, null, 2);
+            
+            document.getElementById('configOutput').textContent = configJson;
+        }
+
+        // Copy to clipboard
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const configText = document.getElementById('configOutput').textContent;
+            navigator.clipboard.writeText(configText).then(() => {
+                this.textContent = 'Copied!';
+                this.classList.add('copied');
+                setTimeout(() => {
+                    this.textContent = 'Copy Config';
+                    this.classList.remove('copied');
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
